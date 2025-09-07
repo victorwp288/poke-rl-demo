@@ -1,0 +1,196 @@
+# Default Configuration for Pokemon RL Agent
+
+# Pokemon Showdown Connection
+pokemon_showdown:
+  username: "CHANGE_ME"  # Set via env var POKEMON_USERNAME
+  password: "CHANGE_ME"  # Set via env var POKEMON_PASSWORD
+  team: null  # Team string for built battles, null for random battles
+  battle_format: "gen9randombattle"  # Battle format
+  server_url: "sim.smogon.com:8000"  # Pokemon Showdown server
+
+# DQN Agent Configuration
+agent:
+  type: "DQN"  # Options: "DQN", "DoubleDQN"
+  state_size: 150
+  action_size: 9
+  learning_rate: 0.001
+  gamma: 0.95
+  epsilon: 1.0
+  epsilon_min: 0.01
+  epsilon_decay: 0.995
+  memory_size: 10000
+  batch_size: 64
+  target_update_freq: 1000
+
+# Training Configuration
+training:
+  # Phase 1: Random opponents
+  random_battles: 2000
+  # Phase 2: Ladder opponents  
+  ladder_battles: 1000
+  # Evaluation frequency
+  eval_frequency: 500
+  eval_battles: 100
+  
+  # Offline simulated training tuning
+  gradient_steps: 2
+  warmup_battles: 5
+  max_steps_per_battle: 100
+  eval_sweep_every: 20
+  eval_sweep_episodes: 10
+  eval_divergence_threshold: 0.10
+  
+  # Checkpointing
+  checkpoint_frequency: 1000  # Save model every N battles
+  auto_save: true
+  
+  # Early stopping
+  early_stopping: false
+  patience: 0  # Stop if no improvement for N battles
+  min_win_rate_improvement: 0.01
+
+# Neural Network Architecture
+model:
+  hidden_layers: [256, 256, 128, 64]
+  dropout_rates: [0.3, 0.3, 0.2, 0.0]
+  activation: "relu"
+  output_activation: "linear"
+  loss_function: "huber"
+  optimizer: "adam"
+
+# Battle Interface Configuration
+battle_interface:
+  enable_learning: true  # Continue learning during real battles
+  log_battles: true
+  auto_accept_challenges: false
+  challenge_timeout: 600  # Seconds to wait for battle
+  
+  # Continuous learning
+  adaptive_learning: true
+  performance_window: 50
+  learning_threshold: 0.1
+
+# Logging and Monitoring
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  log_to_file: true
+  log_battles: true
+  save_replay_buffer: false  # Save experiences to disk
+  
+  # Metrics tracking
+  track_metrics: true
+  metrics_frequency: 100  # Log metrics every N battles
+  
+  # Wandb integration (optional)
+  use_wandb: false
+  wandb_project: "pokemon-rl"
+  wandb_entity: null  # Your wandb username
+
+# File Paths
+paths:
+  models_dir: "models"
+  logs_dir: "logs"
+  configs_dir: "configs"
+  data_dir: "data"
+  
+  # Model files
+  model_file: "dqn_pokemon.h5"
+  checkpoint_prefix: "checkpoint"
+  final_model: "final_model.h5"
+
+# Environment Configuration
+environment:
+  # State representation
+  normalize_stats: true
+  include_team_preview: false
+  include_weather: true
+  include_terrain: true
+  
+  # Reward shaping
+  reward_win: 100.0
+  reward_loss: -100.0
+  reward_faint: -25.0
+  reward_ko_opponent: 15.0
+  reward_hp_change: 10.0
+  reward_turn_penalty: -0.1
+
+# Performance Settings
+performance:
+  # Multi-threading
+  use_multiprocessing: false
+  num_workers: 1
+  
+  # GPU settings
+  use_gpu: true  # Use GPU if available
+  gpu_memory_growth: true
+  mixed_precision: true
+  
+  # Batch training
+  parallel_environments: 6
+  async_training: false
+  parallel_infer_batch_size: 192
+
+# Hyperparameter Tuning
+tuning:
+  method: "random"   # "grid" or "random"
+  max_trials: 30
+  k_folds: 9          # implemented via different random seeds / splits
+  train_battles: 1000  # per fold
+  eval_episodes: 80   # per fold
+  num_workers: 8
+  seed: 42
+  score_metric: "win_rate"
+  minimize: false
+  early_stop_no_improve_trials: 5
+  time_budget_minutes: null
+  results_dir: "logs/tuning"
+  use_tui: true
+  # Fixed base params forced during tuning
+  fixed_params:
+    performance:
+      parallel_environments: 6
+    development:
+      enable_tui: false
+  # Parameter search space (examples)
+  parameter_space:
+    agent:
+      learning_rate: [0.0001, 0.0003, 0.001]
+      gamma: [0.90, 0.95, 0.99]
+      epsilon_decay: [0.995, 0.9975, 0.999]
+      batch_size: [32, 64, 96, 128]
+      target_update_freq: [500, 1000, 2000]
+    training:
+      gradient_steps: [1, 2, 4]
+      warmup_battles: [5, 20]
+      max_steps_per_battle: [80, 100, 120]
+    model:
+      hidden_layers:
+        - [256, 256, 128, 64]
+        - [256, 128, 64]
+        - [512, 256, 128]
+      dropout_rates:
+        - [0.3, 0.3, 0.2, 0.0]
+        - [0.2, 0.2, 0.1]
+        - [0.4, 0.3, 0.2]
+
+# Evaluation Configuration
+evaluation:
+  opponents: ["random", "max_power"]  # Types of opponents for evaluation
+  eval_episodes: 100
+  eval_deterministic: true  # Use deterministic policy (epsilon=0)
+  
+  # Tournament evaluation
+  tournament_players: []  # List of specific players to evaluate against
+  tournament_battles_per_player: 10
+
+# Development Settings
+development:
+  debug_mode: false
+  verbose_logging: false
+  save_battle_replays: false
+  enable_tui: true
+  
+  # Testing
+  test_mode: false
+  quick_training: false  # Reduced training for testing
+  mock_battles: false
